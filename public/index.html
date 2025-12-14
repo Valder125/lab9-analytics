@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Lab 9</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: sans-serif; text-align: center; padding: 20px; }
+        .controls { margin-bottom: 30px; }
+        button { padding: 10px 20px; font-size: 16px; cursor: pointer; margin: 5px; }
+        .chart-container { width: 600px; margin: 0 auto; }
+    </style>
+</head>
+<body>
+
+    <h1>User Activity Dashboard</h1>
+
+    <div class="controls">
+        <h3>Simulate User Actions:</h3>
+        <button onclick="logAction('login')">Login</button>
+        <button onclick="logAction('purchase')">Buy Item</button>
+        <button onclick="logAction('profile_view')">View Profile</button>
+        <button onclick="logAction('logout')">Logout</button>
+    </div>
+
+    <div class="chart-container">
+        <canvas id="myChart"></canvas>
+    </div>
+
+    <script>
+        let myChart;
+
+        async function logAction(actionName) {
+            await fetch('/api/log', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: actionName })
+            });
+            updateChart();
+        }
+
+        async function updateChart() {
+            const res = await fetch('/api/stats');
+            const data = await res.json();
+
+            const labels = Object.keys(data);
+            const values = Object.values(data);
+
+            if (myChart) {
+                myChart.data.labels = labels;
+                myChart.data.datasets[0].data = values;
+                myChart.update();
+            } else {
+                const ctx = document.getElementById('myChart').getContext('2d');
+                myChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: '# of Actions',
+                            data: values,
+                            backgroundColor: [
+                                'rgba(255, 99, 132, 0.6)',
+                                'rgba(54, 162, 235, 0.6)',
+                                'rgba(255, 206, 86, 0.6)',
+                                'rgba(75, 192, 192, 0.6)'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        scales: {
+                            y: { beginAtZero: true }
+                        }
+                    }
+                });
+            }
+        }
+
+        updateChart();
+    </script>
+</body>
+</html>
